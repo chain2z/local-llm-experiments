@@ -10,7 +10,7 @@ A small collection of **Windows-native tooling for working with locally hosted L
 
 Running LLMs locally is cheap, private, and offline-friendly, but the tooling around Ollama is mostly Linux-first and assumes you'll wire things together yourself. This repo collects small, practical PowerShell utilities that close that gap on Windows, where `bash`-based examples don't translate cleanly.
 
-<!-- TODO: One sentence on what you personally use these for. Recruiters respond to a real motivation. -->
+I built this repo to try and test the capabilities of local AI models in practical Windows workflows.
 
 ---
 
