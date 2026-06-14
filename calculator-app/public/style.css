@@ -44,6 +44,13 @@ h1 {
     outline: none;
 }
 
+.error-message {
+    min-height: 20px;
+    margin-top: 8px;
+    color: #c92a2a;
+    font-size: 14px;
+}
+
 .buttons {
     display: grid;
     grid-template-columns: repeat(4, 1fr);

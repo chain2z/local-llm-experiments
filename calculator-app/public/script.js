@@ -1,10 +1,20 @@
 let display = document.getElementById('result');
 let currentInput = '';
 let historyList = document.getElementById('history-list');
+let errorMessage = document.getElementById('error-message');
 
 // Update display
 function updateDisplay(value) {
     display.value = value;
+}
+
+// Show inline validation and network errors
+function showError(message) {
+    errorMessage.textContent = message;
+}
+
+function clearError() {
+    errorMessage.textContent = '';
 }
 
 // Append to display
@@ -15,57 +25,66 @@ function appendToDisplay(value) {
     }
     
     currentInput += value;
+    clearError();
     updateDisplay(currentInput);
 }
 
 // Clear display
 function clearDisplay() {
     currentInput = '';
+    clearError();
     updateDisplay('');
 }
 
 // Backspace function
 function backspace() {
     currentInput = currentInput.slice(0, -1);
+    clearError();
     updateDisplay(currentInput);
+}
+
+function parseExpression(input) {
+    const numberPattern = '-?(?:\\d+\\.?\\d*|\\.\\d+)';
+    const match = input.replace(/\s+/g, '').match(new RegExp(`^(${numberPattern})([+\\-*/])(${numberPattern})$`));
+
+    if (!match) {
+        throw new Error('Enter a simple expression like 2+3.');
+    }
+
+    const left = Number(match[1]);
+    const operator = match[2];
+    const right = Number(match[3]);
+
+    if (!Number.isFinite(left) || !Number.isFinite(right)) {
+        throw new Error('Both operands must be valid numbers.');
+    }
+
+    if (operator === '/' && right === 0) {
+        throw new Error('Cannot divide by zero.');
+    }
+
+    return { left, operator, right };
 }
 
 // Calculate result
 async function calculate() {
-    if (currentInput === '') return;
+    clearError();
+    if (currentInput === '') {
+        showError('Enter a calculation first.');
+        return;
+    }
     
     try {
-        // Parse the expression
-        let operation = '';
-        let a = '';
-        let b = '';
-        let operandFound = false;
-        
-        for (let i = 0; i < currentInput.length; i++) {
-            const char = currentInput[i];
-            if (['+', '-', '*', '/'].includes(char)) {
-                if (!operandFound) {
-                    operation = char;
-                    a = b;
-                    b = '';
-                    operandFound = true;
-                } else {
-                    // If we find another operator, calculate first
-                    b += char;
-                }
-            } else {
-                b += char;
-            }
-        }
-        
+        const { left, operator, right } = parseExpression(currentInput);
+
         // Map operators for our API
         let apiOperation = '';
-        switch(operation) {
+        switch(operator) {
             case '+': apiOperation = 'add'; break;
             case '-': apiOperation = 'subtract'; break;
             case '*': apiOperation = 'multiply'; break;
             case '/': apiOperation = 'divide'; break;
-            default: return;
+            default: throw new Error('Unsupported operation.');
         }
         
         const response = await fetch('/calculate', {
@@ -75,8 +94,8 @@ async function calculate() {
             },
             body: JSON.stringify({
                 operation: apiOperation,
-                a: parseFloat(a),
-                b: parseFloat(b)
+                a: left,
+                b: right
             })
         });
         
@@ -88,11 +107,11 @@ async function calculate() {
             loadHistory();
         } else {
             updateDisplay('Error');
-            console.error(result.error);
+            showError(result.error || 'Calculation failed.');
         }
     } catch (error) {
         updateDisplay('Error');
-        console.error(error);
+        showError(error.message || 'Network error. Please try again.');
     }
 }
 

@@ -71,6 +71,28 @@ describe('Calculator API', () => {
     expect(res.body.error).toBe('a must be a finite number');
   });
 
+  test('should handle missing operands', async () => {
+    const res = await request(app)
+      .post('/calculate')
+      .send({
+        operation: 'add',
+        b: 5
+      });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe('a is required');
+  });
+
+  test('should handle malformed JSON', async () => {
+    const res = await request(app)
+      .post('/calculate')
+      .set('Content-Type', 'application/json')
+      .send('{"operation":"add","a":2,');
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe('Malformed JSON request body');
+  });
+
   test('should handle division by zero', async () => {
     const res = await request(app)
       .post('/calculate')

@@ -1,3 +1,7 @@
+/*
+ * Express calculator API and static frontend.
+ * Run with: npm.cmd install && npm.cmd start
+ */
 const express = require('express');
 const path = require('path');
 const app = express();
@@ -5,7 +9,7 @@ const port = process.env.PORT || 3000;
 
 // Middleware to parse JSON bodies
 app.use(express.json());
-app.use(express.static('public'));
+app.use(express.static(path.join(__dirname, 'public')));
 
 // Calculator functions
 function add(a, b) {
@@ -28,6 +32,10 @@ function divide(a, b) {
 }
 
 function parseOperand(value, name) {
+    if (value === undefined || value === null || value === '') {
+        throw new Error(`${name} is required`);
+    }
+
     const number = Number(value);
     if (!Number.isFinite(number)) {
         throw new Error(`${name} must be a finite number`);
@@ -42,51 +50,57 @@ function resetHistory() {
     history = [];
 }
 
+function wrapRoute(handler) {
+    return (req, res, next) => {
+        try {
+            handler(req, res, next);
+        } catch (error) {
+            next(error);
+        }
+    };
+}
+
 // API endpoints
-app.post('/calculate', (req, res) => {
-    const { operation, a, b } = req.body;
+app.post('/calculate', wrapRoute((req, res) => {
+    const { operation, a, b } = req.body || {};
 
-    try {
-        const left = parseOperand(a, 'a');
-        const right = parseOperand(b, 'b');
-        let result;
+    const left = parseOperand(a, 'a');
+    const right = parseOperand(b, 'b');
+    let result;
 
-        switch(operation) {
-            case 'add':
-                result = add(left, right);
-                break;
-            case 'subtract':
-                result = subtract(left, right);
-                break;
-            case 'multiply':
-                result = multiply(left, right);
-                break;
-            case 'divide':
-                result = divide(left, right);
-                break;
-            default:
-                return res.status(400).json({ error: 'Invalid operation' });
-        }
-
-        const calculation = {
-            operation,
-            a: left,
-            b: right,
-            result,
-            timestamp: new Date()
-        };
-
-        history.push(calculation);
-
-        if (history.length > 10) {
-            history.shift();
-        }
-
-        res.json({ result });
-    } catch (error) {
-        res.status(400).json({ error: error.message });
+    switch(operation) {
+        case 'add':
+            result = add(left, right);
+            break;
+        case 'subtract':
+            result = subtract(left, right);
+            break;
+        case 'multiply':
+            result = multiply(left, right);
+            break;
+        case 'divide':
+            result = divide(left, right);
+            break;
+        default:
+            return res.status(400).json({ error: 'Invalid operation' });
     }
-});
+
+    const calculation = {
+        operation,
+        a: left,
+        b: right,
+        result,
+        timestamp: new Date()
+    };
+
+    history.push(calculation);
+
+    if (history.length > 10) {
+        history.shift();
+    }
+
+    res.json({ result });
+}));
 
 app.get('/history', (req, res) => {
     res.json(history);
@@ -95,6 +109,18 @@ app.get('/history', (req, res) => {
 // Serve the main HTML page
 app.get('/', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
+
+app.use((error, req, res, next) => {
+    if (res.headersSent) {
+        return next(error);
+    }
+
+    if (error instanceof SyntaxError && error.status === 400 && 'body' in error) {
+        return res.status(400).json({ error: 'Malformed JSON request body' });
+    }
+
+    return res.status(400).json({ error: error.message || 'Request failed' });
 });
 
 const calculatorHelpers = {
