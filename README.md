@@ -102,7 +102,7 @@ Runs a local model through repeated **generations**: each generation produces a 
 | `-Think` | Enables model thinking mode when supported | off |
 | `-TimeoutSec` | HTTP request timeout in seconds | `900` |
 
-Reports are written to `runs/`, which is git-ignored since it is local output.
+Reports are written to `runs/`, which is git-ignored since it is local output. See `examples/` for a sample report.
 
 ---
 
