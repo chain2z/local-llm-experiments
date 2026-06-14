@@ -110,6 +110,8 @@ Reports are written to `runs/`, which is git-ignored since it is local output. S
 
 A minimal calculator served by Express, with a plain HTML/CSS/JS front end and no build step.
 
+![Calculator screenshot](calculator-app/screenshot.png)
+
 ```powershell
 cd .\calculator-app
 npm.cmd install
